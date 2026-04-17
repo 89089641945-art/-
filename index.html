@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Елена Гумен - Стратегия Дохода</title>
+    
+    <!-- Подключаем Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Подключаем React -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Подключаем Babel для компиляции JSX в браузере -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Подключаем 3D библиотеку Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* Дополнительные базовые стили */
+        body { margin: 0; padding: 0; background-color: black; color: white; overflow-x: hidden; }
+        .animate-in { animation: fadeIn 1s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="font-sans selection:bg-yellow-400 selection:text-black">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect, useRef } = React;
+
+        // --- Встроенные иконки (замена lucide-react) ---
+        const IconYoutube = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 7.1C2.5 7.1 2.5 5.5 4 4.1C5.2 2.7 6.8 2.7 7.5 2.6C10.6 2.4 13.8 2.4 16.9 2.6C17.6 2.7 19.2 2.7 20.4 4.1C21.9 5.5 21.9 7.1 21.9 7.1C22.1 8.8 22.1 10.5 22.1 12.2C22.1 13.9 22.1 15.6 21.9 17.3C21.9 17.3 21.9 18.9 20.4 20.3C19.2 21.7 17.4 21.7 16.6 21.8C13.2 22.1 12.1 22.1 7.5 21.8C6.8 21.7 5.2 21.7 4 20.3C2.5 18.9 2.5 17.3 2.5 17.3C2.3 15.6 2.3 13.9 2.3 12.2C2.3 10.5 2.3 8.8 2.5 7.1ZM9.8 15.8L15.9 12.2L9.8 8.6V15.8Z"/></svg>;
+        const IconSend = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>;
+        const IconMessageCircle = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>;
+        const IconLink = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>;
+        const IconPhone = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>;
+        const IconAlertCircle = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>;
+        const IconGift = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>;
+
+        // --- Компонент Логотипа ---
+        const Logo = ({ className = "w-32 h-32 md:w-48 md:h-48" }) => (
+          <svg viewBox="0 0 240 200" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="logoGlow">
+                <feGaussianBlur stdDeviation="1.5" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <text x="120" y="95" textAnchor="middle" fill="#eab308" fontSize="17" fontWeight="300" letterSpacing="10" style={{ fontFamily: "sans-serif", textTransform: 'uppercase' }} filter="url(#logoGlow)">ЕЛЕНА ГУМЕН</text>
+            <rect x="40" y="108" width="160" height="0.8" fill="#eab308" opacity="0.7" />
+            <text x="120" y="130" textAnchor="middle" fill="#eab308" fontSize="7.5" fontWeight="400" letterSpacing="5" style={{ fontFamily: "sans-serif", textTransform: 'uppercase' }} className="opacity-90">ЭКСПЕРТ В НЕДВИЖИМОСТИ</text>
+          </svg>
+        );
+
+        // --- 3D Сцена ---
+        const StylishHero3D = () => {
+          const mountRef = useRef(null);
+          useEffect(() => {
+            const mount = mountRef.current;
+            if (!mount || typeof THREE === 'undefined') return;
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, mount.clientWidth / mount.clientHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(mount.clientWidth, mount.clientHeight);
+            mount.appendChild(renderer.domElement);
+            const group = new THREE.Group();
+            scene.add(group);
+            const geometry = new THREE.TetrahedronGeometry(2.1, 0); 
+            const material = new THREE.MeshPhongMaterial({ color: 0x5D1B84, emissive: 0x2d0a4e, specular: 0xeab308, shininess: 200, flatShading: true, transparent: true, opacity: 0.9 });
+            const mainMesh = new THREE.Mesh(geometry, material);
+            group.add(mainMesh);
+            const wireframeGeom = new THREE.TetrahedronGeometry(2.15, 0);
+            const wireframeMat = new THREE.MeshBasicMaterial({ color: 0xeab308, wireframe: true, transparent: true, opacity: 0.5 });
+            group.add(new THREE.Mesh(wireframeGeom, wireframeMat));
+            const yellowLight = new THREE.PointLight(0xeab308, 3, 50);
+            yellowLight.position.set(5, 5, 5);
+            scene.add(yellowLight);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+            camera.position.z = 5;
+            let mouseX = 0, mouseY = 0;
+            const onMouseMove = (e) => { mouseX = (e.clientX / window.innerWidth) * 2 - 1; mouseY = -(e.clientY / window.innerHeight) * 2 + 1; };
+            window.addEventListener('mousemove', onMouseMove);
+            let animationId;
+            const animate = () => {
+              animationId = requestAnimationFrame(animate);
+              mainMesh.rotation.y += 0.006; mainMesh.rotation.z += 0.003;
+              group.position.x += (mouseX * 0.8 - group.position.x) * 0.05;
+              group.position.y += (mouseY * 0.8 - group.position.y) * 0.05;
+              renderer.render(scene, camera);
+            };
+            animate();
+            const handleResize = () => { if (!mount) return; camera.aspect = mount.clientWidth / mount.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
+            window.addEventListener('resize', handleResize);
+            return () => { 
+                cancelAnimationFrame(animationId);
+                window.removeEventListener('resize', handleResize); 
+                window.removeEventListener('mousemove', onMouseMove); 
+                if (mount && mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement); 
+            };
+          }, []);
+          return <div ref={mountRef} className="w-full h-full absolute inset-0 pointer-events-none overflow-hidden" />;
+        };
+
+        // --- Графики (SVG) ---
+        const ProfitComparisonChart = ({ data }) => {
+          const width = 500, height = 250, padding = 40;
+          const maxValue = Math.max(...data.map(d => d.total));
+          const getX = (i) => (i / (data.length - 1)) * (width - padding * 2) + padding;
+          const getY = (val) => height - ((val / maxValue) * (height - padding * 2) + padding);
+          const rentPoints = data.map((d, i) => ({ x: getX(i), y: getY(d.cumRent) }));
+          const totalPoints = data.map((d, i) => ({ x: getX(i), y: getY(d.total) }));
+          const rentPath = `M ${rentPoints[0].x} ${height} ` + rentPoints.map(p => `L ${p.x} ${p.y}`).join(' ') + ` L ${rentPoints[rentPoints.length - 1].x} ${height} Z`;
+          const totalPath = `M ${totalPoints[0].x} ${height} ` + totalPoints.map(p => `L ${p.x} ${p.y}`).join(' ') + ` L ${totalPoints[totalPoints.length - 1].x} ${height} Z`;
+          return (
+            <div className="w-full mt-6 animate-in">
+              <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
+                <defs>
+                  <linearGradient id="totalGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#eab308" stopOpacity="0.6" /><stop offset="100%" stopColor="#eab308" stopOpacity="0.1" /></linearGradient>
+                  <linearGradient id="rentGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5D1B84" stopOpacity="0.8" /><stop offset="100%" stopColor="#5D1B84" stopOpacity="0.2" /></linearGradient>
+                </defs>
+                <path d={totalPath} fill="url(#totalGrad)" className="transition-all duration-700" />
+                <path d={rentPath} fill="url(#rentGrad)" className="transition-all duration-700" />
+                <line x1={padding} y1={height} x2={width - padding} y2={height} stroke="white" strokeOpacity="0.2" />
+              </svg>
+              <div className="flex justify-between mt-4 px-2">
+                {data.map((d, i) => <span key={i} className="text-[8px] font-black text-gray-600 uppercase tracking-tighter">{i === 0 ? 'Старт' : `${d.year}г`}</span>)}
+              </div>
+            </div>
+          );
+        };
+
+        const DonutChart = ({ appreciation, rent }) => {
+          const total = appreciation + rent;
+          const rentPercent = total > 0 ? (rent / total) * 100 : 0;
+          const radius = 40, circumference = 2 * Math.PI * radius;
+          return (
+            <div className="relative w-40 h-40 md:w-48 md:h-48 mx-auto flex items-center justify-center">
+              <svg className="w-full h-full transform -rotate-90">
+                <circle cx="50%" cy="50%" r={radius} stroke="#eab308" strokeWidth="12" fill="transparent" />
+                <circle cx="50%" cy="50%" r={radius} stroke="#5D1B84" strokeWidth="13" fill="transparent" strokeDasharray={circumference} strokeDashoffset={circumference - (rentPercent / 100) * circumference} strokeLinecap="round" className="transition-all duration-1000" />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white">
+                <span className="text-[8px] font-black text-gray-500 uppercase tracking-widest text-[#9d4edd]">Аренда</span>
+                <span className="text-xl font-black">{Math.round(rentPercent)}%</span>
+              </div>
+            </div>
+          );
+        };
+
+        // --- Основное приложение ---
+        function App() {
+          const [activeTab, setActiveTab] = useState('calc'); 
+          const [infoSubTab, setInfoSubTab] = useState('eligible');
+          const [imgError, setImgError] = useState(false);
+          const [inputs, setInputs] = useState({
+            price: 12000000, downPaymentAmount: 2400000, years: 30, rate: 6, initialExpenses: 500000, otherExpenses: 50000,
+            rent: 65000, rentGrowth: 5, maintenance: 7000, taxPercent: 4, priceGrowth: 8, horizon: 5, sellExpensesPercent: 2
+          });
+
+          const updateInput = (key, value) => setInputs(p => ({ ...p, [key]: value === '' ? 0 : parseFloat(value) }));
+
+          const results = useMemo(() => {
+            const { price, downPaymentAmount, years, rate, maintenance, rent, rentGrowth, taxPercent, priceGrowth, horizon, sellExpensesPercent } = inputs;
+            const loanAmount = Math.max(0, price - downPaymentAmount);
+            const monthlyRate = (rate || 0.1) / 100 / 12;
+            const totalMonths = Math.max(1, years) * 12;
+            const monthlyPayment = loanAmount > 0 ? loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths)) / (Math.pow(1 + monthlyRate, totalMonths) - 1) : 0;
+            let cumulativeRent = 0, currentRent = rent, chartData = [{ year: 0, cumRent: 0, appreciation: 0, total: 0.1 }];
+            for (let i = 1; i <= horizon; i++) {
+              cumulativeRent += (currentRent - monthlyPayment - maintenance - (currentRent * taxPercent / 100)) * 12;
+              currentRent *= (1 + rentGrowth / 100);
+              chartData.push({ year: i, cumRent: Math.max(0, cumulativeRent), total: Math.max(0.1, cumulativeRent + (price * Math.pow(1 + priceGrowth / 100, i)) - price) });
+            }
+            const futurePrice = price * Math.pow(1 + priceGrowth / 100, horizon);
+            const priceAppreciation = futurePrice - price;
+            const totalProfit = cumulativeRent + priceAppreciation - (futurePrice * sellExpensesPercent / 100);
+            const invested = downPaymentAmount + (inputs.initialExpenses || 0) + (inputs.otherExpenses || 0);
+            return { monthlyPayment, totalRentIncome: cumulativeRent, priceAppreciation, totalProfit, totalInvested: invested, annualROI: (totalProfit / invested) * 100 / horizon, chartData };
+          }, [inputs]);
+
+          const fmt = (v) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(v);
+
+          const verdict = useMemo(() => {
+            const { annualROI, monthlyPayment, totalProfit } = results;
+            const { rent, horizon } = inputs;
+            
+            let title = ""; let color = ""; let paragraphs = [];
+            const coverage = monthlyPayment > 0 ? rent / monthlyPayment : 2;
+            let coverageText = "";
+            
+            if (monthlyPayment === 0) {
+              coverageText = "Объект приобретается без привлечения ипотеки, что максимизирует денежный поток от сдачи в аренду.";
+            } else if (coverage >= 1) {
+              coverageText = `Арендная ставка (${fmt(rent)}/мес) полностью покрывает ипотечный платеж (${fmt(monthlyPayment)}/мес). Фактически, арендаторы выкупают этот объект для вас, генерируя положительный денежный поток.`;
+            } else if (coverage >= 0.7) {
+              coverageText = `Арендные платежи (${fmt(rent)}/мес) покрывают большую часть ипотеки (${fmt(monthlyPayment)}/мес). Ваши ежемесячные доплаты будут минимальны и комфортны для семейного бюджета.`;
+            } else {
+              coverageText = `Обратите внимание: ипотечный платеж (${fmt(monthlyPayment)}/мес) существенно превышает ожидаемую аренду (${fmt(rent)}/мес). Потребуются регулярные дополнительные вливания из личных средств.`;
+            }
+
+            const profitText = `За выбранный горизонт планирования (${horizon} лет) общая чистая прибыль с учетом капитализации стоимости объекта и арендного дохода составит ${fmt(totalProfit)}. Среднегодовая рентабельность на вложенный капитал (ROI) достигает ${annualROI.toFixed(1)}%.`;
+
+            if (annualROI > 20) {
+              title = "Безусловная покупка"; color = "text-yellow-400 border-yellow-400/30";
+              paragraphs = ["Данный сценарий демонстрирует исключительную финансовую эффективность, значительно обгоняя стандартные консервативные инструменты (депозиты, облигации).", coverageText, profitText, "Резюме: Однозначная рекомендация к выходу на сделку. Объекты с такой доходностью быстро уходят с рынка."];
+            } else if (annualROI > 10) {
+              title = "Уверенная инвестиция"; color = "text-[#9d4edd] border-[#5D1B84]/30";
+              paragraphs = ["Объект представляет собой надежный актив для сохранения и планомерного приумножения капитала в условиях макроэкономической инфляции.", coverageText, profitText, "Резюме: Отличный баланс между риском и доходностью. Рекомендуется для включения в долгосрочный семейный портфель."];
+            } else {
+              title = "Покупка для личных целей"; color = "text-white border-white/20";
+              paragraphs = ["В текущей конфигурации объект имеет невысокую инвестиционную привлекательность и больше подходит для собственного проживания семьи.", coverageText, profitText, "Резюме: Рекомендуется пересмотреть параметры сделки (увеличить первый взнос, найти объект с большей доходностью) или рассматривать покупку исключительно для улучшения качества жизни."];
+            }
+
+            return { title, color, paragraphs };
+          }, [results, inputs]);
+
+          return (
+            <div className="min-h-screen bg-black text-white font-sans overflow-x-hidden">
+              <div className="fixed inset-0 pointer-events-none opacity-20 overflow-hidden z-0">
+                <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-[#2d0a4e] rounded-full blur-[180px]" />
+                <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-yellow-950/20 rounded-full blur-[150px]" />
+              </div>
+
+              <main className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 pt-6 md:pt-12 pb-32">
+                <header className="relative text-center mb-10 md:mb-16 pt-4 md:pt-8">
+                  <div className="absolute top-[-40px] md:top-[-80px] left-1/2 -translate-x-1/2 w-full max-w-[300px] md:max-w-[500px] h-[300px] md:h-[500px] opacity-70 z-10"><StylishHero3D /></div>
+                  <div className="flex justify-center mb-4 md:mb-6 relative z-20"><Logo /></div>
+                  <h1 className="text-4xl md:text-8xl font-black mb-4 md:mb-6 tracking-tighter uppercase relative z-20 transition-all">Стратегия <span className="text-yellow-400 italic">дохода</span></h1>
+                  
+                  <nav className="flex flex-col md:flex-row justify-center gap-4 mb-12 md:mb-20 max-w-4xl mx-auto relative z-20">
+                    <button onClick={() => setActiveTab('calc')} className={`w-full md:flex-1 p-6 md:p-8 rounded-2xl border transition-all duration-500 backdrop-blur-xl ${activeTab === 'calc' ? 'bg-yellow-400/40 border-yellow-400 scale-105 shadow-lg' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}><span className="text-base md:text-lg font-black uppercase tracking-widest">Расчет</span></button>
+                    <button onClick={() => setActiveTab('info')} className={`w-full md:flex-1 p-6 md:p-8 rounded-2xl border transition-all duration-500 backdrop-blur-xl ${activeTab === 'info' ? 'bg-[#9d4edd]/80 border-[#9d4edd] scale-105 shadow-[0_0_40px_rgba(157,78,221,0.4)]' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}><span className="text-base md:text-lg font-black uppercase tracking-widest">Условия</span></button>
+                    <button onClick={() => setActiveTab('contacts')} className={`w-full md:flex-1 p-6 md:p-8 rounded-2xl border transition-all duration-500 backdrop-blur-xl ${activeTab === 'contacts' ? 'bg-[#eab308]/20 border-[#eab308] scale-105 shadow-lg' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}><span className="text-base md:text-lg font-black uppercase tracking-widest">Контакты</span></button>
+                  </nav>
+                </header>
+
+                {activeTab === 'calc' && (
+                  <div className="space-y-8 md:space-y-12 animate-in">
+                    <section className="relative group overflow-hidden rounded-[30px] md:rounded-[50px] border border-white/10 bg-white/5 p-2 md:p-4 backdrop-blur-md">
+                      <div className="relative h-[250px] md:h-[500px] w-full overflow-hidden rounded-[25px] md:rounded-[40px]">
+                        <img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1600&q=80" alt="Интерьер" className="h-full w-full object-cover transition-transform duration-[3s] group-hover:scale-110" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-70" />
+                        <div className="absolute bottom-6 left-6 md:bottom-10 md:left-10 text-left"><h3 className="text-2xl md:text-5xl font-black uppercase tracking-tighter italic leading-tight">КАЛЬКУЛЯТОР ДОХОДНОСТИ</h3></div>
+                      </div>
+                    </section>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10">
+                      <div className="lg:col-span-1 space-y-6 md:space-y-8">
+                        <section className="bg-white/5 backdrop-blur-md border border-white/10 p-6 md:p-10 rounded-[30px] md:rounded-[40px] shadow-xl">
+                          <h3 className="text-[10px] font-black mb-8 text-gray-500 uppercase tracking-widest"><span className="w-1.5 h-1.5 bg-yellow-400 rounded-full inline-block mr-2"></span> Объект</h3>
+                          <div className="space-y-6 md:space-y-8">
+                            <NumericInput label="Цена квартиры" value={inputs.price} onChange={v => updateInput('price', v)} suffix="₽" />
+                            <NumericInput label="Перв. взнос" value={inputs.downPaymentAmount} onChange={v => updateInput('downPaymentAmount', v)} suffix="₽" />
+                            <NumericInput label="Срок (лет)" value={inputs.years} onChange={v => updateInput('years', v)} suffix="лет" />
+                            <NumericInput label="Ставка" value={inputs.rate} onChange={v => updateInput('rate', v)} suffix="%" />
+                          </div>
+                        </section>
+                        <section className="bg-white/5 backdrop-blur-md border border-white/10 p-6 md:p-10 rounded-[30px] md:rounded-[40px] shadow-xl">
+                          <h3 className="text-[10px] font-black mb-8 text-gray-500 uppercase tracking-widest"><span className="w-1.5 h-1.5 bg-[#9d4edd] rounded-full inline-block mr-2"></span> Доходность</h3>
+                          <div className="space-y-6 md:space-y-8">
+                            <NumericInput label="Аренда в мес" value={inputs.rent} onChange={v => updateInput('rent', v)} suffix="₽" />
+                            <NumericInput label="Рост аренды" value={inputs.rentGrowth} onChange={v => updateInput('rentGrowth', v)} suffix="%" />
+                            <NumericInput label="Рост цены" value={inputs.priceGrowth} onChange={v => updateInput('priceGrowth', v)} suffix="%" />
+                            <NumericInput label="Траты (разово)" value={inputs.otherExpenses} onChange={v => updateInput('otherExpenses', v)} suffix="₽" />
+                          </div>
+                        </section>
+                      </div>
+
+                      <div className="lg:col-span-2 space-y-8 md:space-y-10">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                          <ResultCard title="Чистая прибыль" value={fmt(results.totalProfit)} desc="Итог за весь период" highlight />
+                          <ResultCard title="Эффективность" value={`${results.annualROI.toFixed(1)}%`} desc="Среднегодовая ROI" accent />
+                        </div>
+                        <div className="bg-white/5 border border-white/10 rounded-[30px] md:rounded-[40px] p-6 md:p-12 shadow-inner">
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+                             <div className="w-full overflow-hidden"><h4 className="text-[10px] font-black mb-4 uppercase text-white tracking-widest">Динамика накоплений</h4><ProfitComparisonChart data={results.chartData} /></div>
+                             <div className="flex flex-col items-center justify-center"><h4 className="text-[10px] font-black mb-6 uppercase text-white tracking-widest w-full text-center md:text-left">Баланс прибыли</h4><DonutChart appreciation={results.priceAppreciation} rent={results.totalRentIncome} /></div>
+                           </div>
+                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8 md:mt-10 border-t border-white/5 pt-8">
+                              <MetricSmall label="Платеж по ипотеке" value={fmt(results.monthlyPayment)} />
+                              <MetricSmall label="Личный капитал" value={fmt(results.totalInvested)} desc="Сумма входа в сделку" />
+                           </div>
+                        </div>
+                        <div className={`bg-white/5 backdrop-blur-md border-l-4 p-6 md:p-10 rounded-[30px] md:rounded-[40px] shadow-2xl transition-all ${verdict.color}`}>
+                          <h4 className="text-[10px] font-black mb-3 md:mb-4 uppercase opacity-60 tracking-[0.2em]">Вердикт эксперта</h4>
+                          <h2 className="text-2xl md:text-3xl font-black uppercase mb-4 md:mb-6 italic leading-tight">{verdict.title}</h2>
+                          <div className="space-y-4">
+                            {verdict.paragraphs.map((text, idx) => (
+                              <p key={idx} className={`text-sm md:text-base leading-relaxed ${idx === verdict.paragraphs.length - 1 ? 'font-bold mt-6 text-white italic border-t border-white/10 pt-4' : 'text-gray-300'}`}>
+                                {text}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Блок предупреждения */}
+                    <div className="mt-12 md:mt-16 bg-white/5 border border-white/10 rounded-[30px] md:rounded-[40px] p-8 md:p-12 backdrop-blur-md flex flex-col items-center text-center shadow-xl relative overflow-hidden group">
+                       <div className="absolute inset-0 bg-gradient-to-b from-[#5D1B84]/10 to-transparent pointer-events-none" />
+                       <p className="text-gray-400 text-xs md:text-sm mb-8 md:mb-10 leading-relaxed italic max-w-3xl relative z-10 flex items-start justify-center gap-2 text-left">
+                          <IconAlertCircle size={20} className="text-yellow-400 shrink-0 mt-0.5" />
+                          <span>Обращаем ваше внимание, что расчеты в данном калькуляторе носят исключительно ознакомительный характер и являются приблизительными. Для получения точных цифр с учетом актуальных лимитов, скрытых банковских комиссий и страховок рекомендуем обратиться к эксперту.</span>
+                       </p>
+                       <a href="https://t.me/m/6QxXgmE_NThi" target="_blank" rel="noopener noreferrer" className="w-full max-w-2xl bg-gradient-to-r from-yellow-400 to-yellow-500 text-black p-6 md:p-8 rounded-[25px] md:rounded-[30px] shadow-[0_10px_40px_rgba(234,179,8,0.3)] hover:shadow-[0_10px_60px_rgba(234,179,8,0.5)] hover:scale-[1.02] transition-all duration-500 flex flex-col items-center justify-center relative overflow-hidden group z-10">
+                          <div className="absolute inset-0 bg-white/40 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
+                          <span className="font-black uppercase text-base md:text-xl tracking-tighter relative z-10 leading-tight">Получить подборку лучших вариантов</span>
+                          <span className="text-[10px] md:text-xs font-black uppercase tracking-[0.2em] opacity-80 relative z-10 mt-2">по семейной ипотеке с расчетами</span>
+                       </a>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'info' && (
+                  <div className="max-w-4xl mx-auto space-y-10 md:space-y-12 animate-in text-left">
+                    <div className="relative p-[1px] rounded-[35px] md:rounded-[50px] overflow-hidden bg-gradient-to-br from-[#5D1B84] via-[#9d4edd] to-yellow-400 shadow-2xl">
+                      <div className="bg-black/90 backdrop-blur-3xl rounded-[34px] md:rounded-[48px] p-8 md:p-16 relative overflow-hidden text-center">
+                        <p className="text-yellow-400 text-[10px] font-black uppercase tracking-[0.5em] mb-4">Эксклюзивный гайд 2026</p>
+                        <h2 className="text-2xl md:text-5xl font-black mb-8 bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent tracking-tighter uppercase leading-tight">Семейная ипотека в 2026 году: Полный гид по новым правилам и выгодам</h2>
+                        <p className="text-gray-300 text-base md:text-xl font-light leading-relaxed italic border-l-2 border-yellow-400 pl-4 md:pl-6 text-left mx-auto max-w-2xl">
+                          Семейная ипотека остается «золотым стандартом» государственной поддержки, позволяя семьям решать квартирный вопрос в условиях, когда рыночные ставки по кредитам достигают 21,5%. Как эксперт в этой области, я помогу вам разобраться, почему это выгодно, как изменились правила с февраля и какие серьезные ужесточения ждут нас в ближайшие месяцы.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <button onClick={() => setInfoSubTab('eligible')} className={`p-4 md:p-6 rounded-[20px] md:rounded-[30px] border-2 transition-all duration-500 flex items-center justify-center text-center ${infoSubTab === 'eligible' ? 'bg-[#9d4edd]/20 border-[#9d4edd] shadow-[0_0_30px_rgba(157,78,221,0.3)] scale-105' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}><span className={`text-[10px] md:text-xs font-black uppercase tracking-widest leading-relaxed ${infoSubTab === 'eligible' ? 'text-white' : 'text-gray-400'}`}>1. Кто может рассчитывать<br/>на семейную ипотеку</span></button>
+                      <button onClick={() => setInfoSubTab('changes')} className={`p-4 md:p-6 rounded-[20px] md:rounded-[30px] border-2 transition-all duration-500 flex items-center justify-center text-center ${infoSubTab === 'changes' ? 'bg-[#9d4edd]/20 border-[#9d4edd] shadow-[0_0_30px_rgba(157,78,221,0.3)] scale-105' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}><span className={`text-[10px] md:text-xs font-black uppercase tracking-widest leading-relaxed ${infoSubTab === 'changes' ? 'text-white' : 'text-gray-400'}`}>2. Какие грядут<br/>изменения</span></button>
+                      <button onClick={() => setInfoSubTab('profitable')} className={`p-4 md:p-6 rounded-[20px] md:rounded-[30px] border-2 transition-all duration-500 flex items-center justify-center text-center ${infoSubTab === 'profitable' ? 'bg-[#9d4edd]/20 border-[#9d4edd] shadow-[0_0_30px_rgba(157,78,221,0.3)] scale-105' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}><span className={`text-[10px] md:text-xs font-black uppercase tracking-widest leading-relaxed ${infoSubTab === 'profitable' ? 'text-white' : 'text-gray-400'}`}>3. Почему это<br/>выгодно</span></button>
+                    </div>
+
+                    <div className="min-h-[400px]">
+                      {infoSubTab === 'eligible' && (
+                        <div className="animate-in">
+                          <section className="bg-white/5 border border-white/10 rounded-[30px] md:rounded-[40px] p-8 md:p-12 backdrop-blur-md">
+                            <h3 className="text-xl md:text-3xl font-black uppercase tracking-tighter text-white mb-8 italic">Кто может участвовать в 2026 году?</h3>
+                            <ul className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                              <CheckItem text="Семьям с ребенком до 6 лет включительно — без региональных ограничений." />
+                              <CheckItem text="Семьям с ребенком-инвалидом — доступно по всей стране." />
+                              <li className="col-span-1 md:col-span-2">
+                                <div className="bg-[#5D1B84]/20 p-6 rounded-2xl border border-[#5D1B84]/40">
+                                  <span className="text-white text-base md:text-lg font-light italic leading-relaxed">
+                                    <strong>Для семей с двумя детьми:</strong> покупка доступна только в малых городах (до 50 тыс. чел) или в 35 утвержденных регионах. Москва и СПб в этот список не входят.
+                                  </span>
+                                </div>
+                              </li>
+                            </ul>
+                          </section>
+                        </div>
+                      )}
+
+                      {infoSubTab === 'changes' && (
+                        <div className="space-y-10 animate-in">
+                          <section className="bg-white/5 border border-white/10 rounded-[30px] md:rounded-[40px] p-8 md:p-12 backdrop-blur-md">
+                            <h3 className="text-xl md:text-3xl font-black uppercase tracking-tighter text-white mb-4 italic">Где родился — там и пригодился?</h3>
+                            <p className="text-yellow-400 text-sm font-bold uppercase tracking-widest mb-8">Инициатива: Семейную ипотеку планируют привязать к региону прописки</p>
+                            <div className="space-y-6 text-gray-300 text-sm md:text-base leading-relaxed">
+                              <p>В 2026 году программа продолжает трансформироваться из массовой в адресную. Власти и банки обсуждают введение жесткого географического ценза: <strong>возможность купить жилье только в том регионе, где заемщик имеет постоянную регистрацию</strong>.</p>
+                              <p>Если эта норма будет принята, семья из условного Саратова или Омска не сможет купить квартиру в Москве или Санкт-Петербурге по льготной ставке, пока не оформит там постоянную прописку. Это нанесет удар по трудовой миграции и семьям, которые снимают жилье в крупных городах, планируя покупку, но юридически остаются зарегистрированными в родных регионах.</p>
+                              <div className="bg-[#5D1B84]/20 p-6 rounded-2xl border border-[#5D1B84]/40 mt-6">
+                                <h4 className="text-white font-black uppercase text-xs tracking-widest mb-4">Зачем вводят географические ограничения?</h4>
+                                <ul className="space-y-4">
+                                  <li className="flex gap-4"><div className="text-yellow-400 mt-1">✦</div><div><strong className="text-white">Борьба с инвестиционным спросом.</strong> Льготную ипотеку часто использовали жители регионов для покупки квартир в столицах с целью сдачи в аренду или перепродажи. Привязка к прописке должна остановить этот поток.</div></li>
+                                  <li className="flex gap-4"><div className="text-yellow-400 mt-1">✦</div><div><strong className="text-white">Удержание населения в регионах.</strong> Власти хотят стимулировать строительство и покупку жилья в «родных» регионах заемщиков, предотвращая перенаселение столичных агломераций.</div></li>
+                                </ul>
+                              </div>
+                            </div>
+                          </section>
+                          <section className="space-y-6">
+                            <h3 className="text-xl md:text-3xl font-black uppercase tracking-tighter text-yellow-400 italic leading-tight">Что уже действует сейчас? (Февраль 2026)</h3>
+                            <p className="text-gray-300 text-sm md:text-base mb-6">Хотя полная привязка к региону покупки еще находится в статусе обсуждения, банки уже ввели строгие требования для исключения инвестиционных сделок.</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                              <RuleCard num="1" title="Обязательная прописка" text="Право на кредит имеет только родитель, зарегистрированный по одному адресу с ребенком (подходит только постоянная регистрация, не временная)." />
+                              <RuleCard num="2" title="СНИЛС ребенка" text="Предоставление СНИЛС стало обязательным. Без него банк приостановит заявку для контроля принципа «одна ипотека на ребенка»." />
+                              <RuleCard num="3" title="Одна семья — одна ипотека" text="С 1 февраля супруги обязаны быть созаемщиками. Взяв одну ипотеку, семья теряет право на новые льготные кредиты." />
+                              <RuleCard num="4" title="Запрет «донорской» ипотеки" text="Включать в сделку третьих лиц с детьми (не родителей ребенка) больше нельзя." />
+                            </div>
+                          </section>
+                          <section className="relative p-8 md:p-12 rounded-[30px] md:rounded-[40px] border border-red-500/30 bg-red-500/5">
+                            <h3 className="text-xl md:text-3xl font-black uppercase tracking-tighter text-red-400 mb-8 italic">Ожидаемые реформы (Лето 2026)</h3>
+                            <div className="space-y-8">
+                              <div>
+                                <p className="text-sm font-bold uppercase text-white/60 mb-4 tracking-widest text-center md:text-left">Дифференциация ставок:</p>
+                                <div className="flex flex-col md:flex-row gap-4">
+                                  <RateBadge label="1 ребенок" value="12%" color="bg-red-500/80" />
+                                  <RateBadge label="2 ребенка" value="6%" color="bg-[#9d4edd]/80" />
+                                  <RateBadge label="3+ детей" value="4%" color="bg-green-600/80" />
+                                </div>
+                              </div>
+                            </div>
+                          </section>
+                          <section className="bg-yellow-400 text-black p-8 md:p-12 rounded-[30px] md:rounded-[40px] shadow-xl">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-4 italic">Резюме эксперта</h3>
+                            <p className="text-sm md:text-base font-bold leading-relaxed">Если вы планируете покупку жилья в регионе, отличном от места вашей постоянной регистрации, <strong>не откладывайте сделку</strong>. Пока требование о совпадении региона прописки и покупки находится на стадии обсуждения, но требование о совместной прописке с ребенком уже стало реальностью и строго контролируется банками.</p>
+                          </section>
+                        </div>
+                      )}
+
+                      {infoSubTab === 'profitable' && (
+                        <div className="animate-in space-y-12">
+                          <p className="text-gray-300 text-base md:text-lg font-light leading-relaxed italic border-l-2 border-yellow-400 pl-4 md:pl-6">
+                            Сегодня на рынке недвижимости сложилась редкая ситуация, которую по праву можно назвать окном возможностей. Семейная ипотека под 6% — это не просто льготная программа, это инструмент, который одновременно решает вопросы качества жизни, финансовой стабильности и будущего ваших детей. Такие условия не возникают «на постоянной основе». Это мера поддержки, и, как показывает практика, любая поддержка со стороны государства со временем либо сокращается, либо усложняется. Именно поэтому действовать выгоднее сейчас, а не «когда-нибудь потом».
+                          </p>
+                          <div className="space-y-4">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter text-white">Почему сейчас — лучший момент для покупки</h3>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed">Семейная ипотека под 6% — это ставка, которая значительно ниже рыночной. В условиях, когда стандартные ипотечные программы могут превышать двузначные проценты, разница в платеже становится колоссальной. За один и тот же объект вы либо переплачиваете миллионы, либо сохраняете эти деньги в семье — выбор очевиден.</p>
+                            <div className="bg-white/5 p-4 md:p-6 rounded-2xl border border-white/10 mt-4">
+                              <p className="text-gray-300 text-sm md:text-base leading-relaxed">
+                                <strong className="text-yellow-400 uppercase tracking-widest text-xs block mb-2">Важно понимать:</strong> 
+                                Условия будут ужесточаться. Это уже происходит. Меняются требования к заёмщикам, объектам, первоначальному взносу, источникам дохода. То, что сегодня оформляется относительно просто, завтра может потребовать в два раза больше усилий или стать вовсе недоступным. Поэтому покупка недвижимости сейчас — это не спешка, а финансовая дальновидность.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="space-y-4">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter text-white">Недвижимость для себя: инвестиция в качество жизни</h3>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed">Покупка квартиры по семейной ипотеке — это возможность кардинально улучшить условия проживания без резкого увеличения финансовой нагрузки. Просторная планировка, современный дом, безопасный двор, новая инфраструктура — всё это напрямую влияет на уровень комфорта семьи, психологическое состояние и даже здоровье.</p>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed">Когда ипотечный платёж сопоставим с арендой, но при этом вы платите за своё, недвижимость перестаёт быть обузой и становится активом. Вы больше не зависите от арендодателя, не боитесь повышения стоимости съёма и вкладываете деньги в собственный капитал.</p>
+                          </div>
+                          <div className="bg-[#5D1B84]/20 p-6 md:p-10 rounded-[30px] md:rounded-[40px] border border-[#5D1B84]/40">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter text-yellow-400 mb-4">Материнский капитал: превращаем в семейный капитал</h3>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed mb-6">Один из ключевых плюсов — возможность использовать материнский капитал. И здесь важно изменить сам подход к его восприятию. Это не просто разовая государственная выплата. Это стартовый инвестиционный ресурс, который при правильном использовании работает на семью десятилетиями.</p>
+                            <p className="text-white text-sm md:text-base mb-4 font-bold">Вкладывая материнский капитал в покупку квартиры:</p>
+                            <ul className="space-y-4 mb-6">
+                              <CheckItem text="вы снижаете сумму кредита;" />
+                              <CheckItem text="уменьшаете ежемесячный платёж;" />
+                              <CheckItem text="ускоряете рост собственного капитала." />
+                            </ul>
+                            <p className="text-yellow-400 text-sm md:text-base leading-relaxed italic">По сути, вы превращаете материнский капитал в семейный капитал, который не обесценивается, а растёт вместе с рынком недвижимости.</p>
+                          </div>
+                          <div className="space-y-4">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter text-white">Квартира как инвестиция в будущее ребёнка</h3>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed mb-4">Недвижимость, купленная сегодня по льготной ставке, — это мощный инвестиционный инструмент. Особенно если рассматривать её в долгосрочной перспективе. Квартира может:</p>
+                            <ul className="space-y-4 mb-6">
+                              <CheckItem text="сдаваться в аренду и частично или полностью покрывать ипотечный платёж;" />
+                              <CheckItem text="расти в цене вместе с квадратным метром;" />
+                              <CheckItem text="стать готовым жильём для ребёнка во взрослой жизни." />
+                            </ul>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed mb-4">Пока ребёнок растёт, квартира «работает». Арендные платежи компенсируют кредит, инфляция постепенно «съедает» тело долга, а стоимость объекта увеличивается. В итоге к моменту совершеннолетия ребёнка у семьи есть ликвидный актив, который можно:</p>
+                            <ul className="space-y-4">
+                              <CheckItem text="передать в пользование;" />
+                              <CheckItem text="продать и оплатить обучение;" />
+                              <CheckItem text="использовать как стартовый капитал для бизнеса или жизни в другом городе." />
+                            </ul>
+                          </div>
+                          <div className="bg-white/5 p-6 md:p-8 rounded-[30px] border border-white/10">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter text-white mb-4">Низкая ставка — ключ к максимальной выгоде</h3>
+                            <p className="text-gray-300 text-sm md:text-base leading-relaxed mb-6">Именно ставка 6% делает эту модель особенно эффективной. При низком проценте:</p>
+                            <ul className="space-y-4 mb-6">
+                              <CheckItem text="большая часть платежа идёт в погашение основного долга;" />
+                              <CheckItem text="кредит становится предсказуемым и управляемым;" />
+                              <CheckItem text="инвестиционная доходность недвижимости возрастает в разы." />
+                            </ul>
+                            <p className="text-yellow-400 text-sm md:text-base leading-relaxed font-bold">Фактически государство субсидирует вашу инвестицию, снижая стоимость денег. И этим инструментом разумно пользоваться, пока он доступен.</p>
+                          </div>
+                          <div className="bg-yellow-400 text-black p-8 md:p-12 rounded-[30px] md:rounded-[40px] shadow-xl mt-8">
+                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-4 italic">Вывод: решение, которое работает на семью годами</h3>
+                            <p className="text-sm md:text-base font-bold leading-relaxed mb-6">Семейная ипотека — это не просто про покупку квартиры. Это про стратегию. Про защиту от инфляции. Про уверенность в завтрашнем дне. Про возможность дать ребёнку не только заботу и любовь, но и реальный финансовый фундамент.</p>
+                            <div className="h-[1px] bg-black/10 w-full my-6"></div>
+                            <div className="flex items-center gap-4 mb-4">
+                              <div className="w-10 h-10 rounded-full bg-black/10 flex items-center justify-center font-black text-xs">EG</div>
+                              <div><p className="font-black text-sm uppercase tracking-widest">Елена Гумен</p><p className="text-xs opacity-60">Эксперт по инвестициям</p></div>
+                            </div>
+                            <p className="text-sm md:text-base leading-relaxed italic">«Сегодня у вас есть шанс зафиксировать низкую ставку, использовать государственную поддержку и превратить обычную покупку жилья в умную инвестицию на десятилетия вперёд. Такие возможности не длятся вечно. Зато последствия правильных решений ощущаются очень долго».</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'contacts' && (
+                  <div className="max-w-4xl mx-auto animate-in">
+                    <div className="bg-white/5 border border-white/10 rounded-[40px] md:rounded-[60px] p-6 md:p-12 backdrop-blur-3xl shadow-2xl relative overflow-hidden group text-center">
+                       <div className="absolute inset-0 bg-[#5D1B84]/5 to-transparent pointer-events-none" />
+                       <div className="flex flex-col items-center">
+                         <div className="relative mb-6 group-hover:scale-105 transition-transform duration-700 z-20">
+                            <div className="relative w-48 h-48 md:w-64 md:h-64 rounded-full overflow-hidden drop-shadow-[0_0_30px_rgba(234,179,8,0.2)]">
+                              <img src={`https://lh3.googleusercontent.com/u/0/d/1QdLNh81iqUMrze6bnR4VRwd9HXuC0YqH=w1000-h1000-iv1`} alt="Елена Гумен" className={`w-full h-full object-cover object-top transition-opacity duration-1000 ${imgError ? 'opacity-0' : 'opacity-100'}`} onError={() => setImgError(true)} />
+                              {imgError && (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-black/60 backdrop-blur-sm">
+                                   <IconAlertCircle size={32} className="text-yellow-400 mb-2 mx-auto" />
+                                   <p className="text-[8px] uppercase tracking-widest text-gray-300 leading-relaxed">Откройте доступ к фото по ссылке</p>
+                                </div>
+                              )}
+                            </div>
+                         </div>
+
+                         <div className="flex justify-center mb-10 relative z-10 transition-transform duration-700 -mt-10 opacity-90"><Logo className="w-32 h-32 md:w-48 md:h-48 drop-shadow-[0_0_20px_rgba(234,179,8,0.3)]" /></div>
+
+                         <h2 className="text-3xl md:text-5xl font-black mb-8 md:mb-10 uppercase tracking-tighter">Все контакты</h2>
+                         
+                         <a href="https://t.me/gumenelenabot/app" target="_blank" rel="noopener noreferrer" className="w-full max-w-2xl bg-gradient-to-r from-yellow-400 to-yellow-500 text-black p-6 md:p-8 rounded-[30px] shadow-[0_10px_40px_rgba(234,179,8,0.3)] hover:shadow-[0_10px_60px_rgba(234,179,8,0.5)] hover:scale-[1.02] transition-all duration-500 flex flex-col items-center justify-center mb-6 relative overflow-hidden group z-20">
+                            <div className="absolute inset-0 bg-white/30 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
+                            <div className="flex items-center gap-3 mb-2"><IconGift size={28} className="animate-pulse" /><span className="font-black uppercase text-xl md:text-2xl tracking-tighter">Приложение для клиентов</span></div>
+                            <span className="text-[10px] md:text-xs font-black uppercase tracking-[0.2em] opacity-80 text-center">со скидками от партнеров</span>
+                         </a>
+
+                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl relative z-20">
+                            <ContactLink href="https://youtube.com/@elena_gumen_?si=iNPitCo_J-iU-7tv" icon={<IconYoutube size={20} />} label="YOUTUBE" color="bg-red-600/20 border-red-600/40 text-red-500 hover:bg-red-600 hover:text-white" />
+                            <ContactLink href="https://t.me/Elena_Gumen" icon={<IconSend size={20} />} label="TELEGRAM" color="bg-sky-600/20 border-sky-600/40 text-sky-400 hover:bg-sky-600 hover:text-white" />
+                            <ContactLink href="https://wa.me/message/CA76HCTPMRDGI" icon={<IconMessageCircle size={20} />} label="WHATSAPP" color="bg-emerald-600/20 border-emerald-600/40 text-emerald-400 hover:bg-emerald-600 hover:text-white" />
+                            <ContactLink href="https://taplink.cc/elena_galdina" icon={<IconLink size={20} />} label="ВСЕ СОЦСЕТИ" color="bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-purple-500/40 text-white hover:from-purple-600 hover:to-pink-600" />
+                         </div>
+
+                         <div className="mt-10 mb-2 relative z-20 flex flex-col items-center">
+                            <p className="text-gray-400 text-[10px] uppercase tracking-[0.3em] mb-2 font-bold flex items-center gap-2"><IconPhone size={12} /> Телефон</p>
+                            <a href="tel:+79089641945" className="text-2xl md:text-4xl font-black text-white hover:text-yellow-400 transition-colors tracking-widest">+7 (908) 964-19-45</a>
+                         </div>
+                       </div>
+                    </div>
+                  </div>
+                )}
+              </main>
+
+              <footer className="py-12 md:py-20 border-t border-white/5 text-center text-[7px] md:text-[8px] text-gray-700 uppercase tracking-[0.6em] font-black flex flex-col items-center gap-4">
+                <Logo className="w-12 h-12 opacity-30" />Luxury Real Estate Solutions • 2026
+              </footer>
+            </div>
+          );
+        }
+
+        // --- Вспомогательные компоненты ---
+        const ContactLink = ({ href, icon, label, color }) => (
+          <a href={href} target="_blank" rel="noopener noreferrer" className={`flex items-center justify-center gap-3 py-4 md:py-5 px-6 rounded-2xl border transition-all duration-500 font-black uppercase text-[10px] md:text-[11px] tracking-[0.2em] shadow-xl backdrop-blur-md ${color}`}>{icon}{label}</a>
+        );
+        const NumericInput = ({ label, value, onChange, suffix }) => (
+          <div className="group space-y-2 md:space-y-3">
+            <label className="block text-[7px] md:text-[8px] font-black uppercase tracking-[0.4em] text-gray-600 group-focus-within:text-yellow-400 transition-colors">{label}</label>
+            <div className="relative">
+              <input type="number" value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl md:rounded-2xl px-4 md:px-8 py-3 md:py-5 text-lg md:text-2xl font-black text-white outline-none focus:border-yellow-400/30 focus:bg-white/10 transition-all appearance-none" /><div className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 text-[8px] md:text-[10px] font-black text-yellow-400/30 uppercase tracking-widest">{suffix}</div>
+            </div>
+          </div>
+        );
+        const ResultCard = ({ title, value, desc, highlight, accent }) => (
+          <div className={`p-6 md:p-10 rounded-[30px] md:rounded-[40px] border transition-all duration-700 ${highlight ? 'bg-yellow-400 text-black border-yellow-400 shadow-xl' : accent ? 'bg-[#5D1B84] text-white border-[#5D1B84]/50 shadow-xl' : 'bg-white/5 border-white/10'}`}>
+            <h5 className="text-[8px] md:text-[9px] font-black uppercase mb-3 md:mb-6 opacity-60 tracking-[0.3em]">{title}</h5><p className="text-3xl md:text-5xl font-black mb-3 md:mb-6 tracking-tighter uppercase leading-none">{value}</p><p className="text-[8px] md:text-[9px] leading-relaxed uppercase tracking-[0.2em] font-bold opacity-60">{desc}</p>
+          </div>
+        );
+        const MetricSmall = ({ label, value, color = "text-white", desc }) => (
+          <div className="text-left"><p className="text-[8px] md:text-[9px] font-black text-gray-600 mb-1 uppercase tracking-widest">{label}</p><p className={`text-lg md:text-xl font-black ${color}`}>{value}</p>{desc && <p className="text-[7px] md:text-[8px] text-gray-700 uppercase mt-1 italic leading-relaxed">{desc}</p>}</div>
+        );
+        const CheckItem = ({ text }) => (
+          <li className="flex items-center gap-4 md:gap-6"><div className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-yellow-400/40 flex items-center justify-center shrink-0"><div className="w-1.5 h-1.5 md:w-2 md:h-2 bg-yellow-400 rounded-full" /></div><span className="text-white text-sm md:text-base font-light tracking-wide italic opacity-90 leading-relaxed">{text}</span></li>
+        );
+        const InfoArticleCard = ({ title, desc }) => (
+          <div className="bg-white/5 border border-white/10 p-6 rounded-3xl backdrop-blur-sm"><h4 className="text-yellow-400 font-black uppercase text-[10px] tracking-widest mb-3">{title}</h4><p className="text-gray-300 text-sm leading-relaxed">{desc}</p></div>
+        );
+        const RuleCard = ({ num, title, text }) => (
+          <div className="flex gap-6 p-6 bg-white/5 border border-white/5 rounded-2xl items-start"><div className="text-yellow-400 text-2xl font-black italic opacity-20">0{num}</div><div><h4 className="text-white font-black text-xs uppercase mb-2 tracking-widest">{title}</h4><p className="text-gray-400 text-xs leading-relaxed">{text}</p></div></div>
+        );
+        const RateBadge = ({ label, value, color }) => (
+          <div className={`${color} p-4 rounded-2xl flex-1 text-center`}><p className="text-[8px] font-black uppercase text-white/60 mb-1">{label}</p><p className="text-2xl font-black text-white">{value}</p></div>
+        );
+
+        // --- Рендер в DOM ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
